@@ -5,6 +5,18 @@ let carrito = [];
 let tipoEntrega = null;
 let ubicacionLink = "";
 
+// Map de emojis sugeridos para la cabecera automática
+const EMOJIS_CAT = {
+    'promos': '🔥',
+    'unidades': '🍾',
+    'vinos': '🍷',
+    'cervezas': '🍺',
+    'snacks': '🍟',
+    'cigarros': '🚬',
+    'sin alcohol': '🥤',
+    'hielo': '🧊'
+};
+
 // =========================
 // CARGAR PRODUCTOS
 // =========================
@@ -20,11 +32,10 @@ async function cargarProductos() {
                 nombre: p.nombre,
                 precio: Number(p.precio),
                 img: p.img,
-                // Si la categoría no existe en el Excel, va a "unidades" por defecto
                 categoria: p.categoria ? p.categoria.toLowerCase().trim() : "unidades"
             }));
 
-        renderProductos();
+        renderProductosDinamico();
 
     } catch (error) {
         console.error("Error:", error);
@@ -33,21 +44,44 @@ async function cargarProductos() {
 }
 
 // =========================
-// RENDER (4 CATEGORÍAS)
+// RENDER DINÁMICO (AUTOMÁTICO DESDE EXCEL)
 // =========================
-function renderProductos() {
-    // Definimos las 4 categorías que tiene tu HTML
-    const categorias = ['promos', 'unidades', 'snacks', 'cigarros'];
+function renderProductosDinamico() {
+    const contenedorAcordeon = document.querySelector('.acordeon-bebidas');
+    if (!contenedorAcordeon) return;
     
-    categorias.forEach(cat => {
-        const listaContenedor = document.getElementById(`lista-${cat}`);
-        if (!listaContenedor) return;
+    contenedorAcordeon.innerHTML = ""; 
 
-        listaContenedor.innerHTML = ""; 
+    // Agrupamos los productos según la categoría que viene del Excel
+    const grupos = {};
+    productos.forEach(p => {
+        if (!grupos[p.categoria]) grupos[p.categoria] = [];
+        grupos[p.categoria].push(p);
+    });
 
-        const filtrados = productos.filter(p => p.categoria === cat);
+    // Creamos la interfaz por cada categoría detectada
+    Object.keys(grupos).forEach((cat, index) => {
+        const catId = cat.replace(/\s+/g, '-');
+        const emoji = EMOJIS_CAT[cat] || '🥂';
+        const estaAbierta = index === 0; // La primera categoría arranca abierta por defecto
 
-        filtrados.forEach(prod => {
+        const itemCat = document.createElement("div");
+        itemCat.className = "categoria-item";
+
+        itemCat.innerHTML = `
+            <div class="cabecera-cat" onclick="toggleCategoria('${catId}')">
+                <span>${emoji} ${cat.toUpperCase()}</span>
+                <span class="flecha" id="flecha-${catId}">${estaAbierta ? '▼' : '▶'}</span>
+            </div>
+            <div id="lista-${catId}" class="contenido-cat" style="display: ${estaAbierta ? 'grid' : 'none'};">
+            </div>
+        `;
+
+        contenedorAcordeon.appendChild(itemCat);
+
+        const listaContenedor = itemCat.querySelector(`#lista-${catId}`);
+
+        grupos[cat].forEach(prod => {
             const div = document.createElement("div");
             div.classList.add("tarjeta-producto");
 
@@ -77,16 +111,17 @@ function renderProductos() {
 function toggleCategoria(cat) {
     const lista = document.getElementById(`lista-${cat}`);
     const flecha = document.getElementById(`flecha-${cat}`);
+    if (!lista) return;
+
     const estaAbierto = lista.style.display === "grid";
 
-    // Cerramos todo primero para que solo haya uno abierto a la vez
     document.querySelectorAll('.contenido-cat').forEach(el => el.style.display = "none");
     document.querySelectorAll('.flecha').forEach(el => el.innerText = "▶");
 
     if (!estaAbierto) {
         lista.style.display = "grid";
-        flecha.innerText = "▼";
-        // Pequeño delay para que el scroll sea fluido después de que aparezca el contenido
+        if (flecha) flecha.innerText = "▼";
+        
         setTimeout(() => {
             lista.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 50);
