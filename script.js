@@ -150,8 +150,7 @@ function usarUbicacion() {
     navigator.geolocation.getCurrentPosition(pos => {
         const lat = pos.coords.latitude;
         const lon = pos.coords.longitude;
-        // FIX: Formato de link universal y correcto para Google Maps
-        ubicacionLink = `https://maps.google.com/?q=${lat},${lon}`;
+        ubicacionLink = `https://www.google.com/maps?q=${lat},${lon}`;
         
         btnUbi.innerHTML = "📍 Ubicación Cargada ✔";
         btnUbi.classList.add("activo");
@@ -198,8 +197,7 @@ function enviarPedido() {
         mensaje += "🏠 *MODO:* Retiro en local%0A";
     }
 
-    // FIX: Quitamos el '9' para evitar bloqueos de la API de WhatsApp en Argentina
-    window.open(`https://wa.me/542634351883?text=${mensaje}`, "_blank");
+    window.open(`https://wa.me/5492634351883?text=${mensaje}`, "_blank");
 }
 
 cargarProductos();
