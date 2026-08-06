@@ -5,15 +5,23 @@ let carrito = [];
 let tipoEntrega = null;
 let ubicacionLink = "";
 
-// Map de emojis sugeridos para la cabecera automática
+// Map de emojis sugeridos (En minúsculas y sin espacios para coincidencia exacta)
 const EMOJIS_CAT = {
-    'promos': '🔥',
-    'unidades': '🍾',
-    'vinos': '🍷',
+    'lo mas vendido': '🔥',
+    'promos': '⚡',
+    'fernet': '🌿',
+    'vodka': '🍸',
+    'aperitivos': '🍹',
+    'gin': '🍸',
     'cervezas': '🍺',
-    'snacks': '🍟',
-    'cigarros': '🚬',
+    'vinos y espumantes': '🍷',
+    'energizantes': '⚡',
     'sin alcohol': '🥤',
+    'snacks y chocolates': '🍟',
+    'snacks': '🍟',
+    'cigarrillos': '🚬',
+    'cigarros': '🚬',
+    'unidades': '🍾',
     'hielo': '🧊'
 };
 
@@ -26,12 +34,12 @@ async function cargarProductos() {
         const data = await res.json();
 
         productos = data
-            .filter(p => p.activo === true || p.activo === "TRUE")
+            .filter(p => p.nombre && (p.activo === true || p.activo === "TRUE" || p.activo === "true"))
             .map(p => ({
                 id: Number(p.id),
                 nombre: p.nombre,
-                precio: Number(p.precio),
-                img: p.img,
+                precio: Number(p.precio) || 0,
+                img: p.img || '',
                 categoria: p.categoria ? p.categoria.toLowerCase().trim() : "unidades"
             }));
 
@@ -52,7 +60,7 @@ function renderProductosDinamico() {
     
     contenedorAcordeon.innerHTML = ""; 
 
-    // Agrupamos los productos según la categoría que viene del Excel
+    // Agrupamos los productos según la categoría limpia del Excel
     const grupos = {};
     productos.forEach(p => {
         if (!grupos[p.categoria]) grupos[p.categoria] = [];
@@ -63,7 +71,7 @@ function renderProductosDinamico() {
     Object.keys(grupos).forEach((cat, index) => {
         const catId = cat.replace(/\s+/g, '-');
         const emoji = EMOJIS_CAT[cat] || '🥂';
-        const estaAbierta = index === 0; // La primera categoría arranca abierta por defecto
+        const estaAbierta = index === 0; // La primera categoría (LO MÁS VENDIDO) arranca abierta
 
         const itemCat = document.createElement("div");
         itemCat.className = "categoria-item";
@@ -92,7 +100,7 @@ function renderProductosDinamico() {
                     <img src="${prod.img}" alt="${prod.nombre}" onerror="this.src='img/placeholder.png'">
                 </div>
                 <h3>${prod.nombre}</h3>
-                <p>$${prod.precio}</p>
+                <p>$${prod.precio.toLocaleString('es-AR')}</p>
 
                 <div class="contador">
                     <button onclick="event.stopPropagation(); restar(${prod.id})">-</button>
@@ -215,7 +223,7 @@ function enviarPedido() {
         mensaje += `• *${resumen[nombre]}x* ${nombre}%0A`;
     }
 
-    mensaje += `%0A💰 *TOTAL: $${total}*%0A`;
+    mensaje += `%0A💰 *TOTAL: $${total.toLocaleString('es-AR')}*%0A`;
     mensaje += `────────────────────%0A`;
 
     if (tipoEntrega === "delivery") {
