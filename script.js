@@ -5,24 +5,25 @@ let carrito = [];
 let tipoEntrega = null;
 let ubicacionLink = "";
 
-// Map de emojis sugeridos (En minúsculas y sin espacios para coincidencia exacta)
+// Mapeo exacto de emojis por categoría
 const EMOJIS_CAT = {
-    'lo mas vendido': '🔥',
-    'promos': '⚡',
-    'fernet': '🌿',
-    'vodka': '🍸',
-    'aperitivos': '🍹',
-    'gin': '🍸',
-    'cervezas': '🍺',
-    'vinos y espumantes': '🍷',
-    'energizantes': '⚡',
-    'sin alcohol': '🥤',
-    'snacks y chocolates': '🍟',
-    'snacks': '🍟',
-    'cigarrillos': '🚬',
-    'cigarros': '🚬',
-    'unidades': '🍾',
-    'hielo': '🧊'
+    "lo mas vendido": "🔥",
+    "promos": "⚡",
+    "fernet": "🌿",
+    "vodka": "🍸",
+    "aperitivos": "🍹",
+    "gin": "🍸",
+    "cervezas": "🍺",
+    "vinos y espumantes": "🍷",
+    "vinos": "🍷",
+    "energizantes": "⚡",
+    "sin alcohol": "🥤",
+    "snacks y chocolates": "🍟",
+    "snacks": "🍟",
+    "cigarrillos": "🚬",
+    "cigarros": "🚬",
+    "unidades": "🍾",
+    "hielo": "🧊"
 };
 
 // =========================
@@ -40,19 +41,18 @@ async function cargarProductos() {
                 nombre: p.nombre,
                 precio: Number(p.precio) || 0,
                 img: p.img || '',
-                categoria: p.categoria ? p.categoria.toLowerCase().trim() : "unidades"
+                categoria: p.categoria ? String(p.categoria).toLowerCase().trim() : "unidades"
             }));
 
         renderProductosDinamico();
 
     } catch (error) {
-        console.error("Error:", error);
-        alert("Error cargando el catálogo de AV Drinks");
+        console.error("Error cargando productos:", error);
     }
 }
 
 // =========================
-// RENDER DINÁMICO (AUTOMÁTICO DESDE EXCEL)
+// RENDER DINÁMICO
 // =========================
 function renderProductosDinamico() {
     const contenedorAcordeon = document.querySelector('.acordeon-bebidas');
@@ -60,18 +60,16 @@ function renderProductosDinamico() {
     
     contenedorAcordeon.innerHTML = ""; 
 
-    // Agrupamos los productos según la categoría limpia del Excel
     const grupos = {};
     productos.forEach(p => {
         if (!grupos[p.categoria]) grupos[p.categoria] = [];
         grupos[p.categoria].push(p);
     });
 
-    // Creamos la interfaz por cada categoría detectada
     Object.keys(grupos).forEach((cat, index) => {
         const catId = cat.replace(/\s+/g, '-');
         const emoji = EMOJIS_CAT[cat] || '🥂';
-        const estaAbierta = index === 0; // La primera categoría (LO MÁS VENDIDO) arranca abierta
+        const estaAbierta = index === 0;
 
         const itemCat = document.createElement("div");
         itemCat.className = "categoria-item";
@@ -103,9 +101,9 @@ function renderProductosDinamico() {
                 <p>$${prod.precio.toLocaleString('es-AR')}</p>
 
                 <div class="contador">
-                    <button onclick="event.stopPropagation(); restar(${prod.id})">-</button>
+                    <button type="button" onclick="event.stopPropagation(); restar(${prod.id})">-</button>
                     <span id="cant-${prod.id}">${cantActual}</span>
-                    <button onclick="event.stopPropagation(); sumar(${prod.id})">+</button>
+                    <button type="button" onclick="event.stopPropagation(); sumar(${prod.id})">+</button>
                 </div>
             `;
             listaContenedor.appendChild(div);
@@ -148,8 +146,8 @@ function sumar(id) {
 }
 
 function restar(id) {
-    const index = carrito.findLastIndex(p => p.id === id);
-    if (index !== -1) {
+    const index = carrito.length - 1 - [...carrito].reverse().findIndex(p => p.id === id);
+    if (index !== -1 && index < carrito.length) {
         carrito.splice(index, 1);
         actualizarInterfaz(id);
     }
@@ -173,33 +171,35 @@ function seleccionarEntrega(tipo) {
     const btnDelivery = document.getElementById("btn-delivery");
     const campo = document.getElementById("campo-direccion");
 
-    btnRetiro.classList.remove("activo");
-    btnDelivery.classList.remove("activo");
+    if (btnRetiro) btnRetiro.classList.remove("activo");
+    if (btnDelivery) btnDelivery.classList.remove("activo");
 
     if (tipo === "retiro") {
-        btnRetiro.classList.add("activo");
-        campo.style.display = "none";
+        if (btnRetiro) btnRetiro.classList.add("activo");
+        if (campo) campo.style.display = "none";
         ubicacionLink = "";
     } else {
-        btnDelivery.classList.add("activo");
-        campo.style.display = "block";
+        if (btnDelivery) btnDelivery.classList.add("activo");
+        if (campo) campo.style.display = "block";
     }
 }
 
 function usarUbicacion() {
     const btnUbi = document.querySelector(".btn-ubicacion");
-    btnUbi.innerHTML = "⏳ Obteniendo...";
+    if (btnUbi) btnUbi.innerHTML = "⏳ Obteniendo...";
 
     navigator.geolocation.getCurrentPosition(pos => {
         const lat = pos.coords.latitude;
         const lon = pos.coords.longitude;
         ubicacionLink = `https://www.google.com/maps?q=${lat},${lon}`;
         
-        btnUbi.innerHTML = "📍 Ubicación Cargada ✔";
-        btnUbi.classList.add("activo");
+        if (btnUbi) {
+            btnUbi.innerHTML = "📍 Ubicación Cargada ✔";
+            btnUbi.classList.add("activo");
+        }
     }, () => {
-        btnUbi.innerHTML = "📍 Reintentar";
-        alert("No se pudo obtener ubicación. Escribila manualmente.");
+        if (btnUbi) btnUbi.innerHTML = "📍 Reintentar";
+        alert("No se pudo obtener la ubicación automáticamente.");
     });
 }
 
@@ -208,7 +208,7 @@ function usarUbicacion() {
 // =========================
 function enviarPedido() {
     if (carrito.length === 0) return alert("¡Tu carrito está vacío!");
-    if (!tipoEntrega) return alert("Seleccioná un método de entrega.");
+    if (!tipoEntrega) return alert("Seleccioná si es Retiro o Delivery.");
 
     let mensaje = "🚀 *NUEVO PEDIDO - AV DRINKS*%0A%0A";
     const resumen = {};
@@ -227,20 +227,23 @@ function enviarPedido() {
     mensaje += `────────────────────%0A`;
 
     if (tipoEntrega === "delivery") {
-        const direccion = document.getElementById("direccion").value;
+        const inputDir = document.getElementById("direccion");
+        const direccion = inputDir ? inputDir.value.trim() : "";
         mensaje += "🛵 *MODO:* Delivery%0A";
+
         if (ubicacionLink) {
             mensaje += `📍 *Ubicación:* ${ubicacionLink}%0A`;
-        } else if (direccion.trim() !== "") {
+        } else if (direccion !== "") {
             mensaje += `🏠 *Dirección:* ${direccion}%0A`;
         } else {
-            return alert("Falta tu dirección o ubicación.");
+            return alert("Ingresá tu dirección o compartí tu ubicación GPS.");
         }
     } else {
         mensaje += "🏠 *MODO:* Retiro en local%0A";
     }
 
-    window.open(`https://wa.me/5492634351883?text=${mensaje}`, "_blank");
+    window.open(`https://wa.me/542634351883?text=${mensaje}`, "_blank");
 }
 
+// Cargar catálogo al inicio
 cargarProductos();
