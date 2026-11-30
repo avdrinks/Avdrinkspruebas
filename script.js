@@ -15,6 +15,7 @@ const EMOJIS_CAT = {
     'gin': '🍸',
     'cervezas': '🍺',
     'vinos y espumantes': '🍷',
+    'vinos espumantes': '🍷',
     'energizantes': '⚡',
     'sin alcohol': '🥤',
     'snacks y chocolates': '🍟',
@@ -93,6 +94,11 @@ function renderProductosDinamico() {
             const div = document.createElement("div");
             div.classList.add("tarjeta-producto");
 
+            // Destaca visualmente combos y más vendidos (fotos reales del local)
+            if (cat === "lo mas vendido" || cat === "promos") {
+                div.classList.add("tarjeta-destacada");
+            }
+
             const cantActual = carrito.filter(item => item.id === prod.id).length;
 
             div.innerHTML = `
@@ -100,7 +106,7 @@ function renderProductosDinamico() {
                     <img src="${prod.img}" alt="${prod.nombre}" onerror="this.src='img/placeholder.png'">
                 </div>
                 <h3>${prod.nombre}</h3>
-                <p>$${prod.precio}</p>
+                <p>$${prod.precio.toLocaleString('es-AR')}</p>
 
                 <div class="contador">
                     <button onclick="event.stopPropagation(); restar(${prod.id})">-</button>
@@ -158,10 +164,16 @@ function restar(id) {
 function actualizarInterfaz(id) {
     const span = document.getElementById(`cant-${id}`);
     const cantTotal = document.getElementById("contador-productos");
+    const totalBoton = document.getElementById("total-boton");
+
     const cantidadProducto = carrito.filter(p => p.id === id).length;
+    const sumaTotal = carrito.reduce((acc, item) => acc + item.precio, 0);
     
     if (span) span.innerText = cantidadProducto;
     if (cantTotal) cantTotal.innerText = carrito.length;
+    if (totalBoton) {
+        totalBoton.innerText = sumaTotal > 0 ? `• $${sumaTotal.toLocaleString('es-AR')}` : "";
+    }
 }
 
 // =========================
@@ -223,12 +235,12 @@ function enviarPedido() {
         mensaje += `• *${resumen[nombre]}x* ${nombre}%0A`;
     }
 
-    mensaje += `%0A💰 *TOTAL: $${total}*%0A`;
+    mensaje += `%0A💰 *TOTAL: $${total.toLocaleString('es-AR')}*%0A`;
     mensaje += `────────────────────%0A`;
 
     if (tipoEntrega === "delivery") {
         const direccion = document.getElementById("direccion").value;
-        mensaje += "🛵 *MODO:* Delivery%0A";
+        mensaje += "🚗 *MODO:* Delivery%0A";
         if (ubicacionLink) {
             mensaje += `📍 *Ubicación:* ${ubicacionLink}%0A`;
         } else if (direccion.trim() !== "") {
